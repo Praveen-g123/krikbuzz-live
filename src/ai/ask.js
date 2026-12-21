@@ -56,6 +56,15 @@ function currentContext(f) {
   return `${s}.`;
 }
 
+// Questions about anything other than THIS match's recorded deliveries. Checked before every
+// rule so that e.g. "who won the 2011 World Cup" is never answered with today's result.
+const OUT_OF_SCOPE = [
+  /\b(19|20)\d{2}\b/, // any year
+  /\b(world cup|ipl|asia cup|champions trophy|test (match|series|cricket)|odis?|t20i?s?|series|tournament|league table|points table|season|career|all[- ]time|history|historic|records?|lifetime)\b/,
+  /\b(last|previous|next|upcoming|earlier) (match|game|year|season|week|series|innings of his)\b/,
+  /\b(yesterday|tomorrow|last night|weather|rain|forecast|temperature|stadium|venue|ticket|salary|net worth|born|birthday|wife|girlfriend|married|age of)\b/,
+];
+
 /** Deterministic answers. Returns a string, or null when no rule applies. */
 export function answerFromRules(question, facts) {
   const q = lc(question).replace(/[?!.]+$/g, '').trim();
@@ -63,6 +72,8 @@ export function answerFromRules(question, facts) {
   const noBalls = f.innings.every((i) => i.legalBalls === 0 && i.runs === 0);
   const which = inningsFilter(q);
   const players = findPlayers(q, f._players || []);
+
+  if (OUT_OF_SCOPE.some((re) => re.test(q))) return REFUSAL;
 
   // Predictions and opinions can never be grounded in recorded data.
   if (has(q, /\bwho (will|is going to|is gonna|would)\b/, /\bwill (they|\w+) (win|lose|chase|score|make)\b/, /\bpredict/, /\bchances?\b/, /\bgoing to win\b/, /\bwho is winning\b/, /\bwho'?s winning\b/)) {

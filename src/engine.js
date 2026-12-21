@@ -382,7 +382,8 @@ export function createEngine({ db, cfg, hub, bus, commentator, summarizer, log }
   }
 
   /**
-   * Admin command. Bowls `balls` deliveries immediately. `reset` starts a fresh game
+   * Admin command. Bowls `balls` deliveries immediately; a forced `outcome` (e.g. {runs: 6})
+   * applies to every one of them, otherwise they are random. `reset` starts a fresh game
    * on the next ball. Returns the emitted balls.
    */
   function simulate(matchId, { balls = 1, outcome = null, reset = false } = {}) {
@@ -393,7 +394,7 @@ export function createEngine({ db, cfg, hub, bus, commentator, summarizer, log }
       if (!gs.complete) gs.complete = true; // abandon the current game; next ball opens game+1
     }
     const emitted = [];
-    for (let i = 0; i < n; i += 1) emitted.push(emitBall(matchId, { outcome: i === 0 ? outcome : null }));
+    for (let i = 0; i < n; i += 1) emitted.push(emitBall(matchId, { outcome })); // a forced outcome applies to every ball requested
     return emitted;
   }
 

@@ -74,6 +74,8 @@ export function loadConfig(overrides = {}) {
 
     llm: llmFromEnv(env),
 
+    auth: { max: int(env.AUTH_RATE_MAX, 15), windowMs: 60_000 },
+    ask: { userMax: int(env.ASK_USER_MAX, 60), ipMax: int(env.ASK_IP_MAX, 30), windowMs: 60_000 },
     chat: { max: 5, windowMs: 10_000, attemptsMax: 20, maxLength: 300 },
     ws: { maxPerIp: 500, maxPerMatch: 20_000, maxBufferedBytes: 1 << 20, heartbeatMs: 25_000, viewersMs: 10_000 },
     logLevel: env.LOG_LEVEL || (env.NODE_ENV === 'test' ? 'error' : 'info'),

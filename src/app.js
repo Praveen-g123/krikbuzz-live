@@ -56,9 +56,9 @@ export async function createApp(overrides = {}) {
   engine.hooks.leaderboard = (matchId) => predictions.broadcastLeaderboard(matchId);
   const chat = createChat({ db, hub, bus, moderator, cfg });
 
-  const authLimiter = bus.limiter('auth', { max: 15, windowMs: 60_000 });
-  const askLimiterUser = bus.limiter('ask-user', { max: 20, windowMs: 60_000 });
-  const askLimiterIp = bus.limiter('ask-ip', { max: 8, windowMs: 60_000 });
+  const authLimiter = bus.limiter('auth', { max: cfg.auth.max, windowMs: cfg.auth.windowMs });
+  const askLimiterUser = bus.limiter('ask-user', { max: cfg.ask.userMax, windowMs: cfg.ask.windowMs });
+  const askLimiterIp = bus.limiter('ask-ip', { max: cfg.ask.ipMax, windowMs: cfg.ask.windowMs });
 
   // ---- users -------------------------------------------------------------------
   const uq = {
