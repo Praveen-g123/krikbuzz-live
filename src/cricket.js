@@ -252,6 +252,7 @@ export function applyDelivery(gs, ball) {
     runRate: runRate(inn.runs, inn.legalBalls),
     thisOver: inn.overBalls.slice(),
     over: overOfBall,
+    legalInOver: inn.legalInOver, // legal balls bowled in this over, including this one (0-6)
     target: null,
     runsNeeded: null,
     ballsLeft: null,
