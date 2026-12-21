@@ -38,6 +38,11 @@ export class SlidingWindow {
     return { ok: true, remaining: this.max - list.length, retryAfterMs: 0, token: t };
   }
 
+  /** How many events are currently inside the window (does not record anything). */
+  async peek(key, t = Date.now()) {
+    return this._live(key, t).length;
+  }
+
   /** Give a reserved slot back (e.g. the message turned out to be blocked). */
   async release(key, token) {
     const arr = this.hits.get(key);
