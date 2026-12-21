@@ -1,0 +1,17 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "description": "Krikbuzz Live - a real-time cricket match centre: WebSocket fan-out, ball-by-ball feed, predictions, fan chat and grounded AI.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning src/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\"",
+    "loadtest": "node scripts/loadtest.js"
+  }
+}
