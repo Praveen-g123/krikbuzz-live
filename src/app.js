@@ -382,7 +382,7 @@ export async function createApp(overrides = {}) {
   async function start() {
     await seedAdmin();
     await bus.start({ engine });
-    engine.seedMatches();
+    engine.seedMatches({ withHistory: await bus.claim('seed-history', 60) });
     await new Promise((resolve, reject) => {
       server.once('error', reject);
       server.listen(cfg.port, cfg.host, resolve);

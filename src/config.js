@@ -70,6 +70,7 @@ export function loadConfig(overrides = {}) {
     rngSeed: env.RNG_SEED ? int(env.RNG_SEED, 1) : null,
 
     redisUrl: env.REDIS_URL || '',
+    leaseMs: int(env.LEADER_LEASE_MS, 6000),
     instanceId: env.INSTANCE_ID || '',
 
     llm: llmFromEnv(env),

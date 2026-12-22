@@ -452,10 +452,11 @@ export function createEngine({ db, cfg, hub, bus, commentator, summarizer, log }
 
   // ---- lifecycle ---------------------------------------------------------------------------------
 
-  function seedMatches() {
+  function seedMatches({ withHistory = true } = {}) {
     for (const m of SEED_MATCHES) q.insertMatch.run(m.id, m.title, m.teamA, m.teamB, cfg.oversPerInnings, Date.now());
-    // a finished game so the match list is not empty and Ask/scorecard work on a completed match
-    if (!q.maxSeq.get('archive-1').s) {
+    // a finished game so the match list is not empty and Ask/scorecard work on a completed match.
+    // With several instances only the one that wins the claim writes it.
+    if (withHistory && !q.maxSeq.get('archive-1').s) {
       const r = mulberry32(20260101);
       for (let i = 0; i < 400 && !state('archive-1').complete; i += 1) emitBall('archive-1', { seed: true, rngOverride: r });
       states.delete('archive-1');
