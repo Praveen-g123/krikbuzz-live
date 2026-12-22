@@ -1,0 +1,29 @@
+# One-click deploy on Render: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true          # keep it stable: do not regenerate between deploys
+      - key: ADMIN_EMAIL
+        value: admin@krikbuzz.live
+      - key: ADMIN_PASSWORD
+        sync: false                  # you will be asked for it in the Render dashboard
+      - key: BALL_INTERVAL_MS
+        value: "2500"
+      # AI is optional but recommended: paste ONE of these in the dashboard
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

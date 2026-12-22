@@ -31,6 +31,7 @@ export function createEngine({ db, cfg, hub, bus, commentator, summarizer, log }
   const states = new Map(); // matchId -> game state (cricket.js)
   const latest = new Map(); // matchId -> latest seq
   const rings = new Map(); // matchId -> [{ seq, ball, json }]
+  const fanned = new Map(); // matchId -> highest seq already pushed to THIS instance's sockets
   const rng = cfg.rngSeed != null ? mulberry32(cfg.rngSeed) : Math.random;
   let timer = null;
   let tickCount = 0;
@@ -165,6 +166,7 @@ export function createEngine({ db, cfg, hub, bus, commentator, summarizer, log }
   }
   function ringPush(matchId, ball) {
     const ring = ringFor(matchId);
+    if (ring.length && ring[ring.length - 1].seq >= ball.seq) return; // ring was (re)built from the database and already has it
     ring.push({ seq: ball.seq, ball, json: JSON.stringify({ type: 'ball', ...ball }) });
     if (ring.length > RING_SIZE) ring.shift();
   }
@@ -224,10 +226,13 @@ export function createEngine({ db, cfg, hub, bus, commentator, summarizer, log }
 
   /** In-memory + realtime side effects after a ball is durably stored. */
   function afterCommit(matchId, ball, { origin }) {
+    if (ball.seq <= (fanned.get(matchId) ?? 0)) return; // this instance already pushed it (duplicate delivery)
+    fanned.set(matchId, ball.seq);
     latest.set(matchId, Math.max(latestSeq(matchId), ball.seq));
     ringPush(matchId, ball);
     const ring = rings.get(matchId);
-    hub.broadcast(matchId, ring[ring.length - 1].json); // <- the fan-out, before any AI work
+    const item = ring.findLast((x) => x.seq === ball.seq);
+    hub.broadcast(matchId, item ? item.json : JSON.stringify({ type: 'ball', ...ball })); // <- the fan-out, before any AI work
     const ev = ball.event;
     if (ev.overComplete) {
       hub.broadcast(matchId, {
@@ -375,7 +380,6 @@ export function createEngine({ db, cfg, hub, bus, commentator, summarizer, log }
    * the ball out to ITS connected sockets.
    */
   function applyRemoteBall(rec) {
-    if (latestSeq(rec.matchId) >= rec.seq && rings.get(rec.matchId)?.some((x) => x.seq === rec.seq)) return; // duplicate delivery
     states.delete(rec.matchId); // rebuild lazily from the shared facts
     const ball = rowToBall({ ...toRow(rec), score_json: JSON.stringify(rec.score), meta_json: JSON.stringify({ events: rec.events }) });
     afterCommit(rec.matchId, ball, { origin: false });

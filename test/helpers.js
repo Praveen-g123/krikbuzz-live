@@ -11,7 +11,7 @@ export async function boot(extra = {}) {
       jwtSecret: 'test-secret-test-secret',
       adminEmail: 'admin@test.local',
       adminPassword: 'Admin-Password-1',
-      auth: { max: 10_000, windowMs: 60_000 },
+      auth: { ipMax: 10_000, accountMax: 10_000, windowMs: 60_000 },
       ask: { userMax: 10_000, ipMax: 10_000, windowMs: 60_000 },
       simulator: false, // tests drive balls explicitly via /simulate for determinism
       oversPerInnings: 5,

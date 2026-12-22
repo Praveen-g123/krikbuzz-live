@@ -56,7 +56,8 @@ export async function createApp(overrides = {}) {
   engine.hooks.leaderboard = (matchId) => predictions.broadcastLeaderboard(matchId);
   const chat = createChat({ db, hub, bus, moderator, cfg });
 
-  const authLimiter = bus.limiter('auth', { max: cfg.auth.max, windowMs: cfg.auth.windowMs });
+  const authIpLimiter = bus.limiter('auth-ip', { max: cfg.auth.ipMax, windowMs: cfg.auth.windowMs });
+  const authAccountLimiter = bus.limiter('auth-acct', { max: cfg.auth.accountMax, windowMs: cfg.auth.windowMs });
   const askLimiterUser = bus.limiter('ask-user', { max: cfg.ask.userMax, windowMs: cfg.ask.windowMs });
   const askLimiterIp = bus.limiter('ask-ip', { max: cfg.ask.ipMax, windowMs: cfg.ask.windowMs });
 
@@ -107,9 +108,14 @@ export async function createApp(overrides = {}) {
     return req.socket.remoteAddress || 'unknown';
   }
 
-  async function limitAuth(req) {
-    const r = await authLimiter.hit(clientIp(req));
-    if (!r.ok) throw new HttpError(429, 'rate_limited', 'Too many attempts, try again shortly', { retryAfterSec: Math.ceil(r.retryAfterMs / 1000) });
+  /** Flood guard per IP (generous: shared mobile IPs) + brute-force guard per account (strict). */
+  async function limitAuth(req, email) {
+    const checks = [[authIpLimiter, clientIp(req)]];
+    if (email) checks.push([authAccountLimiter, email]);
+    for (const [limiter, key] of checks) {
+      const r = await limiter.hit(key);
+      if (!r.ok) throw new HttpError(429, 'rate_limited', 'Too many attempts, try again shortly', { retryAfterSec: Math.ceil(r.retryAfterMs / 1000) });
+    }
   }
 
   // ---- routes ----------------------------------------------------------------------
@@ -120,9 +126,9 @@ export async function createApp(overrides = {}) {
   router.get('/api/health', () => ({ status: 200, body: { status: 'ok' } }));
 
   router.post('/api/auth/signup', async (req) => {
-    await limitAuth(req);
     const b = await body(req);
     const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    await limitAuth(req, email);
     const name = cleanText(b.name, 50);
     const password = b.password;
     if (!validEmail(email)) throw new HttpError(400, 'invalid_email', 'A valid email is required');
@@ -142,9 +148,9 @@ export async function createApp(overrides = {}) {
   });
 
   router.post('/api/auth/login', async (req) => {
-    await limitAuth(req);
     const b = await body(req);
     const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    await limitAuth(req, email);
     const password = typeof b.password === 'string' ? b.password.slice(0, 128) : '';
     const user = email ? uq.byEmail.get(email) : null;
     if (!user) {

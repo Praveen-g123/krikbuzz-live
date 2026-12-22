@@ -149,8 +149,8 @@ test('security: unknown routes 404, wrong method 405, oversize body 413, headers
   assert.equal((await fetch(`${t.base}/missing-file.js`)).status, 404);
 });
 
-test('auth endpoints are rate limited per IP (brute-force protection)', async () => {
-  const strict = await boot({ cfg: { auth: { max: 5, windowMs: 60_000 } } });
+test('login is rate limited per ACCOUNT (brute-force protection), not per shared IP', async () => {
+  const strict = await boot({ cfg: { auth: { ipMax: 10_000, accountMax: 5, windowMs: 60_000 } } });
   try {
     const codes = [];
     for (let i = 0; i < 7; i += 1) {
@@ -159,6 +159,9 @@ test('auth endpoints are rate limited per IP (brute-force protection)', async ()
       if (r.status === 429) assert.ok(Number(r.headers.get('retry-after')) >= 1, 'Retry-After header present');
     }
     assert.deepEqual(codes, [401, 401, 401, 401, 401, 429, 429]);
+    // a different account from the same IP is not affected: carrier NAT shares IPs between thousands of fans
+    const other = await strict.call('POST', '/api/auth/login', { body: { email: 'someone-else@y.co', password: 'whatever1' } });
+    assert.equal(other.status, 401);
   } finally {
     await strict.close();
   }

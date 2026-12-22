@@ -75,10 +75,12 @@ export function loadConfig(overrides = {}) {
 
     llm: llmFromEnv(env),
 
-    auth: { max: int(env.AUTH_RATE_MAX, 15), windowMs: 60_000 },
+    // Many Indian mobile users share one public IP (carrier-grade NAT), so the per-IP limits are
+    // generous flood guards; brute-force protection is per ACCOUNT (accountMax failed+successful tries/min).
+    auth: { ipMax: int(env.AUTH_IP_MAX, 300), accountMax: int(env.AUTH_ACCOUNT_MAX, 10), windowMs: 60_000 },
     ask: { userMax: int(env.ASK_USER_MAX, 60), ipMax: int(env.ASK_IP_MAX, 30), windowMs: 60_000 },
     chat: { max: 5, windowMs: 10_000, attemptsMax: 20, maxLength: 300 },
-    ws: { maxPerIp: 500, maxPerMatch: 20_000, maxBufferedBytes: 1 << 20, heartbeatMs: 25_000, viewersMs: 10_000 },
+    ws: { maxPerIp: int(env.WS_MAX_PER_IP, 5000), maxPerMatch: int(env.WS_MAX_PER_MATCH, 50_000), maxBufferedBytes: 1 << 20, heartbeatMs: 25_000, viewersMs: 10_000 },
     logLevel: env.LOG_LEVEL || (env.NODE_ENV === 'test' ? 'error' : 'info'),
     ...overrides.cfg,
   };
