@@ -254,6 +254,7 @@ function renderScorecard() {
 
 const BUCKETS = ['0-5', '6-10', '11+'];
 let pendingBucket = null;
+let predNote = null; // { text, bad }: kept in state because the form re-renders when the open over changes
 
 function currentPick() {
   const o = S.openOver;
@@ -292,7 +293,7 @@ function renderPredict() {
       picked
         ? h('p', { class: 'saved' }, `Saved: ${bucketLabel(picked.bucket)} runs. Locked in for this over.`)
         : h('button', { class: 'btn', id: 'pred-save', type: 'submit', disabled: !pendingBucket }, 'Save prediction'),
-      h('p', { id: 'pred-note', class: 'form-note', role: 'status' }),
+      h('p', { id: 'pred-note', class: `form-note${predNote?.bad ? ' bad' : ''}`, role: 'status' }, predNote?.text || ''),
     ),
     mineTable(),
   );
@@ -316,10 +317,10 @@ function mineTable() {
 async function submitPrediction(e) {
   e.preventDefault();
   const o = S.openOver;
-  const note = $('#pred-note');
   if (!pendingBucket || !o?.open) return;
   const btn = $('#pred-save');
   btn.disabled = true;
+  predNote = null;
   try {
     const r = await api(`/api/matches/${S.matchId}/predictions`, { method: 'POST', body: { innings: o.innings, over: o.over, bucket: pendingBucket } });
     S.mine.push({ game: r.game, innings: r.innings, over: r.over, bucket: r.bucket, status: 'pending', points: null });
@@ -327,18 +328,15 @@ async function submitPrediction(e) {
     toast('Prediction saved');
   } catch (err) {
     if (err.code === 'over_locked') {
-      note.textContent = 'That over has just started. Pick a bucket for the next one.';
-      note.className = 'form-note bad';
+      predNote = { bad: true, text: 'That over had just started, so your pick was not saved. Your choice is kept for the next over: save it to confirm.' };
       refreshOver();
     } else if (err.code === 'already_predicted') {
       loadMine();
     } else if (err.status === 401) {
       openAuth('login');
     } else {
-      note.textContent = errText(err, 'Could not save your prediction. Try again.');
-      note.className = 'form-note bad';
+      predNote = { bad: true, text: errText(err, 'Could not save your prediction. Try again.') };
     }
-    btn.disabled = false;
   }
   schedule('predict');
 }
@@ -535,6 +533,7 @@ async function submitAuth(e) {
 
 function onSessionChange() {
   pendingBucket = null;
+  predNote = null;
   S.mine = [];
   S.me = null;
   schedule('account', 'predict', 'leaderboard', 'chat');
