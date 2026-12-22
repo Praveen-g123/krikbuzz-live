@@ -4,7 +4,7 @@
 
 import { collectNumbers, ungroundedNumbers, nameTokens, unknownProperNouns, parseJsonLoose, mentionsUnsupportedStat } from './ground.js';
 
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : /(s|x|ch|sh)$/.test(w) ? 'es' : 's'}`; // six -> sixes
 
 export function inningsFactsFromCard(card, game) {
   const topBat = [...card.batting].sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0] || null;

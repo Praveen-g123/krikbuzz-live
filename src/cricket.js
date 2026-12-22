@@ -318,6 +318,11 @@ export function applyDelivery(gs, ball) {
   // keep the on-strike pair in the snapshot consistent with the state after the roll-over
   snapshot.striker = inn.striker;
   snapshot.nonStriker = inn.nonStriker;
+  // the pair at the crease with their scores, and the bowler's figures: the scoreboard needs no extra request
+  snapshot.crease = [inn.striker, inn.nonStriker]
+    .map((name, i) => (name ? { name, runs: inn.batters[name].runs, balls: inn.batters[name].balls, onStrike: i === 0 } : null))
+    .filter(Boolean);
+  snapshot.bowlerFigures = { overs: oversText(bw.legalBalls), runs: bw.runs, wickets: bw.wickets };
   gs.seq += 1;
   return { snapshot, events };
 }

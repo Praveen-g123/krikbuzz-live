@@ -14,7 +14,7 @@ import { collectNumbers, ungroundedNumbers, nameTokens, unknownProperNouns, pars
 export const REFUSAL =
   "I can only answer from this match's recorded deliveries, and the data doesn't cover that. Try asking about the score, top scorer, best bowler, wickets, boundaries or run rates.";
 
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : /(s|x|ch|sh)$/.test(w) ? 'es' : 's'}`; // six -> sixes
 const lc = (s) => String(s).toLowerCase();
 const has = (q, ...res) => res.some((r) => r.test(q));
 

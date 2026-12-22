@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Krikbuzz Live</title>
+  <meta name="description" content="Live ball-by-ball cricket scores with commentary, over predictions, fan chat and answers about the match.">
+  <meta name="theme-color" content="#12372a">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the match</a>
+
+  <header class="top">
+    <h1 class="brand">Krikbuzz <span>Live</span></h1>
+    <button id="account" class="btn-quiet" type="button">Sign in</button>
+    <div class="top-tools">
+      <label class="visually-hidden" for="match-select">Match</label>
+      <select id="match-select" aria-label="Choose a match"></select>
+      <p id="conn" class="conn" data-state="connecting" role="status">Connecting</p>
+    </div>
+  </header>
+
+  <p id="notice" class="notice" role="alert" hidden></p>
+
+  <main id="main" tabindex="-1">
+    <section id="board" class="board" aria-labelledby="board-title">
+      <p class="board-empty">Loading the match…</p>
+    </section>
+
+    <div class="board-actions">
+      <button id="alerts" class="btn-quiet" type="button" aria-pressed="false" hidden>Wicket alerts off</button>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Match sections">
+      <button role="tab" id="tab-live" aria-controls="panel-live" aria-selected="true" data-tab="live">Feed</button>
+      <button role="tab" id="tab-scorecard" aria-controls="panel-scorecard" aria-selected="false" tabindex="-1" data-tab="scorecard">Scorecard</button>
+      <button role="tab" id="tab-predict" aria-controls="panel-predict" aria-selected="false" tabindex="-1" data-tab="predict">Predict</button>
+      <button role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="false" tabindex="-1" data-tab="chat">Chat <span id="chat-badge" class="badge" hidden></span></button>
+      <button role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1" data-tab="ask">Ask</button>
+    </div>
+
+    <section id="panel-live" class="panel" role="tabpanel" aria-labelledby="tab-live">
+      <ol id="feed" class="feed" aria-label="Ball by ball, newest first"></ol>
+    </section>
+
+    <section id="panel-scorecard" class="panel" role="tabpanel" aria-labelledby="tab-scorecard" hidden>
+      <div id="scorecard"></div>
+    </section>
+
+    <section id="panel-predict" class="panel" role="tabpanel" aria-labelledby="tab-predict" hidden>
+      <div id="predict"></div>
+      <h2 class="section-title">Leaderboard</h2>
+      <div id="leaderboard"></div>
+    </section>
+
+    <section id="panel-chat" class="panel" role="tabpanel" aria-labelledby="tab-chat" hidden>
+      <ol id="chat-log" class="chat-log" role="log" aria-label="Fan chat" aria-live="polite"></ol>
+      <form id="chat-form" class="composer" autocomplete="off">
+        <label class="visually-hidden" for="chat-input">Message</label>
+        <input id="chat-input" name="text" type="text" maxlength="300" placeholder="Say something about the match" required>
+        <button id="chat-send" class="btn" type="submit">Send</button>
+      </form>
+      <p id="chat-note" class="form-note" role="status"></p>
+    </section>
+
+    <section id="panel-ask" class="panel" role="tabpanel" aria-labelledby="tab-ask" hidden>
+      <p class="lede">Ask about this match. Answers come only from the recorded deliveries.</p>
+      <ul id="ask-examples" class="examples" aria-label="Example questions"></ul>
+      <ol id="ask-log" class="ask-log" aria-live="polite"></ol>
+      <form id="ask-form" class="composer" autocomplete="off">
+        <label class="visually-hidden" for="ask-input">Your question</label>
+        <input id="ask-input" name="question" type="text" maxlength="300" placeholder="Who is the top scorer?" required>
+        <button id="ask-mic" class="btn-quiet" type="button" aria-label="Ask by voice" hidden>Speak</button>
+        <button id="ask-send" class="btn" type="submit">Ask</button>
+      </form>
+      <label class="check"><input id="ask-speak" type="checkbox"> Read answers aloud</label>
+      <p id="ask-note" class="form-note" role="status"></p>
+    </section>
+  </main>
+
+  <dialog id="auth" aria-labelledby="auth-title">
+    <form id="auth-form" method="dialog" class="auth-form" novalidate>
+      <h2 id="auth-title">Sign in</h2>
+      <div class="seg" role="group" aria-label="Account">
+        <button type="button" id="auth-mode-login" aria-pressed="true">Sign in</button>
+        <button type="button" id="auth-mode-signup" aria-pressed="false">Create account</button>
+      </div>
+      <label id="auth-name-row" for="auth-name" hidden>Name
+        <input id="auth-name" name="name" type="text" autocomplete="nickname" maxlength="50">
+      </label>
+      <label for="auth-email">Email
+        <input id="auth-email" name="email" type="email" autocomplete="email" required>
+      </label>
+      <label for="auth-password">Password
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required>
+      </label>
+      <p id="auth-error" class="form-error" role="alert"></p>
+      <div class="auth-actions">
+        <button type="button" id="auth-cancel" class="btn-quiet">Cancel</button>
+        <button type="submit" id="auth-submit" class="btn">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="banner-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+  <p id="toast" class="toast" role="status" hidden></p>
+
+  <noscript><p class="notice">Krikbuzz Live needs JavaScript to show live scores.</p></noscript>
+</body>
+</html>
