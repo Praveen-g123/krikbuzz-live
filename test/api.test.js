@@ -140,8 +140,13 @@ test('security: unknown routes 404, wrong method 405, oversize body 413, headers
   assert.equal(big.status, 413);
   const home = await fetch(`${t.base}/`);
   assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
-  const trav = await fetch(`${t.base}/..%2f..%2fetc%2fpasswd`);
-  assert.notEqual(trav.status, 200);
+  // path traversal can never read outside public/: the response is the app shell or a 404, never file contents
+  for (const p of ['/..%2f..%2fetc%2fpasswd', '/%2e%2e/%2e%2e/etc/passwd', '/js/../../package.json', '/src/app.js']) {
+    const r = await fetch(`${t.base}${p}`);
+    const text = await r.text();
+    assert.ok(!/root:|"name": "krikbuzz|createApp/.test(text), `${p} leaked file contents`);
+  }
+  assert.equal((await fetch(`${t.base}/missing-file.js`)).status, 404);
 });
 
 test('auth endpoints are rate limited per IP (brute-force protection)', async () => {
